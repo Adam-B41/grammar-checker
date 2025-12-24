@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Professional English Grammar Checker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      padding: 40px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    textarea {
+      width: 100%;
+      height: 160px;
+      padding: 15px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 15px;
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      background: #e74c3c;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #c0392b;
+    }
+    .result {
+      margin-top: 25px;
+      padding: 15px;
+      background: #ecf0f1;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-size: 16px;
+    }
+    .error {
+      text-decoration: underline;
+      text-decoration-color: red;
+      text-decoration-thickness: 2px;
+    }
+    ul {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Professional Grammar Checker</h1>
+    <textarea id="inputText" placeholder="Type or paste your English text here..."></textarea>
+    <button onclick="checkGrammar()">Check Grammar</button>
+    <div id="output" class="result"></div>
+    <div id="details"></div>
+  </div>
+
+  <script>
+    async function checkGrammar() {
+      const text = document.getElementById('inputText').value;
+      const output = document.getElementById('output');
+      const details = document.getElementById('details');
+
+      if (!text.trim()) {
+        output.innerHTML = 'Please enter some text.';
+        return;
+      }
+
+      output.innerHTML = 'Checking grammar...';
+      details.innerHTML = '';
+
+      const response = await fetch('https://api.languagetool.org/v2/check', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          text: text,
+          language: 'en-US',
+          enabledOnly: 'false'
+        })
+      });
+
+      const data = await response.json();
+
+      let highlightedText = text;
+      let offsetFix = 0;
+
+      data.matches.forEach(match => {
+        const start = match.offset + offsetFix;
+        const end = start + match.length;
+        const wrong = highlightedText.slice(start, end);
+        const marked = `<span class="error">${wrong}</span>`;
+
+        highlightedText = highlightedText.slice(0, start) + marked + highlightedText.slice(end);
+        offsetFix += marked.length - wrong.length;
+      });
+
+      output.innerHTML = highlightedText;
+
+      if (data.matches.length > 0) {
+        let list = '<h3>Detected Issues:</h3><ul>';
+        data.matches.forEach(m => {
+          list += `<li><b>${m.message}</b><br>Suggestion: ${m.replacements.map(r => r.value).join(', ') || '—'}</li>`;
+        });
+        list += '</ul>';
+        details.innerHTML = list;
+      } else {
+        details.innerHTML = '<p>✅ No grammar or punctuation errors found.</p>';
+      }
+    }
+  </script>
+</body>
+</html>
